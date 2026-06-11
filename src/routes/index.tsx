@@ -71,13 +71,17 @@ function Calculator() {
   const [baguetteWeight, setBaguetteWeight] = useState("");
   const [baguettePrice, setBaguettePrice] = useState<number>(BAGUETTE_PRICE);
 
+  const [miscWeight, setMiscWeight] = useState("");
+  const [miscPrice, setMiscPrice] = useState<number>(0);
+
   const goldTotal = goldPrice * num(goldWeight);
   const roundTotal = roundPrice * num(roundWeight);
   const cvdTotal = cvdPrice * num(cvdWeight);
   const baguetteTotal = baguettePrice * num(baguetteWeight);
+  const miscTotal = miscPrice * num(miscWeight);
 
   // Subtotal without round (so we can show a list of round-price quotes)
-  const totalWithoutRound = goldTotal + cvdTotal + baguetteTotal + LABOUR_CHARGE;
+  const totalWithoutRound = goldTotal + cvdTotal + baguetteTotal + miscTotal + LABOUR_CHARGE;
 
   function finalQuote(roundCt: number, perCarat: number) {
     const subtotal = totalWithoutRound + roundCt * perCarat;
@@ -98,9 +102,11 @@ function Calculator() {
     setRoundWeight("");
     setCvdWeight("");
     setBaguetteWeight("");
+    setMiscWeight("");
     setRoundPrice(NATURAL_ROUND_PRICES[0]);
     setCvdPrice(CVD_PRICES[0].price);
     setBaguettePrice(BAGUETTE_PRICE);
+    setMiscPrice(0);
   }
 
   function copyQuotes(e: React.MouseEvent) {
@@ -124,7 +130,7 @@ function Calculator() {
           className="text-center text-2xl font-bold tracking-wide text-gray-800"
           style={{ fontFamily: "Georgia, serif" }}
         >
-          Prime Wholesale
+          Noxa Facets
         </h1>
       </div>
 
@@ -266,7 +272,34 @@ function Calculator() {
 
         <hr className="my-4" />
 
-        {/* Charges info */}
+        {/* MISC DIAMOND */}
+        <div className="misc-diam-container">
+          <div className="flex items-center mb-3">
+            <h4 className="text-lg font-semibold mr-2">Misc Diamond</h4>
+            <input
+              type="number"
+              className={inputCls}
+              value={miscWeight}
+              onChange={(e) => setMiscWeight(e.target.value)}
+              aria-label="Carat weight"
+            />
+            <span className="text-gray-500">Ctw.</span>
+          </div>
+          <div className="flex items-center mb-3 pr-10 flex-wrap gap-2">
+            <label className="text-gray-500">€</label>
+            <input
+              type="number"
+              className={inputCls}
+              value={miscPrice}
+              onChange={(e) => setMiscPrice(num(e.target.value))}
+              aria-label="Rate per carat"
+            />
+            <label className="mx-3 text-gray-500">=</label>
+            <label className="text-gray-700">{miscTotal.toFixed(2)}</label>
+          </div>
+        </div>
+
+        <hr className="my-4" />
         <div className="text-sm text-gray-500 mb-3">
           Includes labour €{LABOUR_CHARGE.toFixed(2)}, loss {(LOSS_PERCENT * 100).toFixed(0)}%, commission {(COMMISSION_PERCENT * 100).toFixed(0)}%.
         </div>
