@@ -71,13 +71,17 @@ function Calculator() {
   const [baguetteWeight, setBaguetteWeight] = useState("");
   const [baguettePrice, setBaguettePrice] = useState<number>(BAGUETTE_PRICE);
 
+  const [miscWeight, setMiscWeight] = useState("");
+  const [miscPrice, setMiscPrice] = useState<number>(0);
+
   const goldTotal = goldPrice * num(goldWeight);
   const roundTotal = roundPrice * num(roundWeight);
   const cvdTotal = cvdPrice * num(cvdWeight);
   const baguetteTotal = baguettePrice * num(baguetteWeight);
+  const miscTotal = miscPrice * num(miscWeight);
 
   // Subtotal without round (so we can show a list of round-price quotes)
-  const totalWithoutRound = goldTotal + cvdTotal + baguetteTotal + LABOUR_CHARGE;
+  const totalWithoutRound = goldTotal + cvdTotal + baguetteTotal + miscTotal + LABOUR_CHARGE;
 
   function finalQuote(roundCt: number, perCarat: number) {
     const subtotal = totalWithoutRound + roundCt * perCarat;
@@ -98,9 +102,11 @@ function Calculator() {
     setRoundWeight("");
     setCvdWeight("");
     setBaguetteWeight("");
+    setMiscWeight("");
     setRoundPrice(NATURAL_ROUND_PRICES[0]);
     setCvdPrice(CVD_PRICES[0].price);
     setBaguettePrice(BAGUETTE_PRICE);
+    setMiscPrice(0);
   }
 
   function copyQuotes(e: React.MouseEvent) {
