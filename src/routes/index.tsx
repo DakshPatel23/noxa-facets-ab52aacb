@@ -124,7 +124,7 @@ function Calculator() {
           className="text-center text-2xl font-bold tracking-wide text-gray-800"
           style={{ fontFamily: "Georgia, serif" }}
         >
-          Prime Wholesale
+          Noxa Facets
         </h1>
       </div>
 
