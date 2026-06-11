@@ -77,14 +77,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
+      { title: "Noxa Facets" },
+      { name: "description", content: "A web-based calculator for pricing gold and diamond jewelry with customizable rates." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { property: "og:title", content: "Noxa Facets" },
+      { property: "og:description", content: "A web-based calculator for pricing gold and diamond jewelry with customizable rates." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Noxa Facets" },
+      { name: "twitter:description", content: "A web-based calculator for pricing gold and diamond jewelry with customizable rates." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/dcf62ba9-271c-4d61-83bc-f364fcc86be1/id-preview-e0413df8--192af4b7-6344-4887-8ef6-8539460bbcaf.lovable.app-1781207118280.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/dcf62ba9-271c-4d61-83bc-f364fcc86be1/id-preview-e0413df8--192af4b7-6344-4887-8ef6-8539460bbcaf.lovable.app-1781207118280.png" },
     ],
     links: [
       {
