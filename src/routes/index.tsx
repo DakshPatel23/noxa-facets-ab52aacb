@@ -272,7 +272,34 @@ function Calculator() {
 
         <hr className="my-4" />
 
-        {/* Charges info */}
+        {/* MISC DIAMOND */}
+        <div className="misc-diam-container">
+          <div className="flex items-center mb-3">
+            <h4 className="text-lg font-semibold mr-2">Misc Diamond</h4>
+            <input
+              type="number"
+              className={inputCls}
+              value={miscWeight}
+              onChange={(e) => setMiscWeight(e.target.value)}
+              aria-label="Carat weight"
+            />
+            <span className="text-gray-500">Ctw.</span>
+          </div>
+          <div className="flex items-center mb-3 pr-10 flex-wrap gap-2">
+            <label className="text-gray-500">€</label>
+            <input
+              type="number"
+              className={inputCls}
+              value={miscPrice}
+              onChange={(e) => setMiscPrice(num(e.target.value))}
+              aria-label="Rate per carat"
+            />
+            <label className="mx-3 text-gray-500">=</label>
+            <label className="text-gray-700">{miscTotal.toFixed(2)}</label>
+          </div>
+        </div>
+
+        <hr className="my-4" />
         <div className="text-sm text-gray-500 mb-3">
           Includes labour €{LABOUR_CHARGE.toFixed(2)}, loss {(LOSS_PERCENT * 100).toFixed(0)}%, commission {(COMMISSION_PERCENT * 100).toFixed(0)}%.
         </div>
