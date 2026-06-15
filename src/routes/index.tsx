@@ -328,9 +328,6 @@ function Calculator() {
         </div>
 
         <hr className="my-4" />
-        <div className="text-sm text-gray-500 mb-3">
-          Includes labour €{LABOUR_CHARGE.toFixed(2)}, loss {(LOSS_PERCENT * 100).toFixed(0)}%, commission {(COMMISSION_PERCENT * 100).toFixed(0)}%.
-        </div>
 
         {/* TOTAL */}
         <div className="total-container">
