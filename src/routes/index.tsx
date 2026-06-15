@@ -24,14 +24,14 @@ const GOLD_PRICES: Record<string, number> = {
   "18K": 101.25,
 };
 
-// Labour charge added to every quote (flat €)
-const LABOUR_CHARGE = 10;
+// Default labour charge added LAST to every quote (flat €, no percent)
+const DEFAULT_LABOUR_CHARGE = 10;
 
-// Loss percentage (7% => 0.07)
-const LOSS_PERCENT = 0.07;
+// Default loss percentage (7% => 0.07)
+const DEFAULT_LOSS_PERCENT = 0.07;
 
-// Commission percentage (30% => 0.30)
-const COMMISSION_PERCENT = 0.30;
+// Default commission percentage (30% => 0.30)
+const DEFAULT_COMMISSION_PERCENT = 0.30;
 
 // Natural round diamond prices per carat (shown as multi-quote at the bottom)
 const NATURAL_ROUND_PRICES = [250, 275, 325, 400, 450, 425, 650];
