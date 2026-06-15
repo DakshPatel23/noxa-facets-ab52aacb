@@ -153,14 +153,88 @@ function Calculator() {
   return (
     <div className="min-h-screen bg-white">
       {/* Branding bar */}
-      <div className="py-4" style={{ backgroundColor: "#e7f5fe" }}>
+      <div className="relative py-4" style={{ backgroundColor: "#e7f5fe" }}>
         <h1
           className="text-center text-2xl font-bold tracking-wide text-gray-800"
           style={{ fontFamily: "Georgia, serif" }}
         >
           Noxa Facets
         </h1>
+        <button
+          type="button"
+          onClick={() => setShowSettings(true)}
+          className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded hover:bg-white/60 text-gray-700"
+          aria-label="Settings"
+        >
+          <Settings size={22} />
+        </button>
       </div>
+
+      {/* Settings modal */}
+      {showSettings && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setShowSettings(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-lg font-semibold mb-4 text-gray-800">Settings</h2>
+
+            <label className="block mb-3">
+              <span className="block text-sm text-gray-600 mb-1">Commission (%)</span>
+              <input
+                type="number"
+                value={commissionPercent}
+                onChange={(e) => setCommissionPercent(num(e.target.value))}
+                className="w-full border border-gray-300 rounded px-2 py-1"
+              />
+            </label>
+
+            <label className="block mb-3">
+              <span className="block text-sm text-gray-600 mb-1">Loss (%)</span>
+              <input
+                type="number"
+                value={lossPercent}
+                onChange={(e) => setLossPercent(num(e.target.value))}
+                className="w-full border border-gray-300 rounded px-2 py-1"
+              />
+            </label>
+
+            <label className="block mb-4">
+              <span className="block text-sm text-gray-600 mb-1">Labour Charge (€, flat — added last)</span>
+              <input
+                type="number"
+                value={labourCharge}
+                onChange={(e) => setLabourCharge(num(e.target.value))}
+                className="w-full border border-gray-300 rounded px-2 py-1"
+              />
+            </label>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCommissionPercent(DEFAULT_COMMISSION_PERCENT * 100);
+                  setLossPercent(DEFAULT_LOSS_PERCENT * 100);
+                  setLabourCharge(DEFAULT_LABOUR_CHARGE);
+                }}
+                className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 text-sm"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowSettings(false)}
+                className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <section className="mx-auto max-w-3xl p-4 md:p-10">
         <h3
