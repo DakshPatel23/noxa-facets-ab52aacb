@@ -75,22 +75,49 @@ function Calculator() {
   const [miscWeight, setMiscWeight] = useState("");
   const [miscPrice, setMiscPrice] = useState<number>(0);
 
+  // Settings (commission, loss, labour) — hidden from main UI, edited via gear icon
+  const [showSettings, setShowSettings] = useState(false);
+  const [labourCharge, setLabourCharge] = useState<number>(DEFAULT_LABOUR_CHARGE);
+  const [lossPercent, setLossPercent] = useState<number>(DEFAULT_LOSS_PERCENT * 100);
+  const [commissionPercent, setCommissionPercent] = useState<number>(DEFAULT_COMMISSION_PERCENT * 100);
+
+  // Load saved settings from localStorage
+  useEffect(() => {
+    try {
+      const s = localStorage.getItem("calc_settings");
+      if (s) {
+        const o = JSON.parse(s);
+        if (typeof o.labour === "number") setLabourCharge(o.labour);
+        if (typeof o.loss === "number") setLossPercent(o.loss);
+        if (typeof o.commission === "number") setCommissionPercent(o.commission);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(
+      "calc_settings",
+      JSON.stringify({ labour: labourCharge, loss: lossPercent, commission: commissionPercent })
+    );
+  }, [labourCharge, lossPercent, commissionPercent]);
+
   const goldTotal = goldPrice * num(goldWeight);
   const roundTotal = roundPrice * num(roundWeight);
   const cvdTotal = cvdPrice * num(cvdWeight);
   const baguetteTotal = baguettePrice * num(baguetteWeight);
   const miscTotal = miscPrice * num(miscWeight);
 
-  // Subtotal without round (so we can show a list of round-price quotes)
-  const totalWithoutRound = goldTotal + cvdTotal + baguetteTotal + miscTotal + LABOUR_CHARGE;
+  // Subtotal without round diamonds (so we can show multiple round-price quotes)
+  const totalWithoutRound = goldTotal + cvdTotal + baguetteTotal + miscTotal;
 
   function finalQuote(roundCt: number, perCarat: number) {
     const subtotal = totalWithoutRound + roundCt * perCarat;
-    // apply loss, then commission
-    const withLoss = subtotal * (1 + LOSS_PERCENT);
-    const withCommission = withLoss * (1 + COMMISSION_PERCENT);
-    // round up to nearest 10€ like the original
-    return Math.ceil(withCommission / 10) * 10;
+    // apply loss %, then commission %, then add flat labour charge at the end
+    const withLoss = subtotal * (1 + lossPercent / 100);
+    const withCommission = withLoss * (1 + commissionPercent / 100);
+    const withLabour = withCommission + labourCharge;
+    // round up to nearest 10€
+    return Math.ceil(withLabour / 10) * 10;
   }
 
   function handleKaratChange(k: string) {
