@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Settings } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
