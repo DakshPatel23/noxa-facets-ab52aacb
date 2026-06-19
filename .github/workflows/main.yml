@@ -1,0 +1,16 @@
+name: Fix Lockfile
+on:
+  workflow_dispatch:
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add bun.lock
+          git commit -m "fix lockfile" || exit 0
+          git push
