@@ -17,27 +17,41 @@ export const Route = createFileRoute("/")({
 // All prices are in EURO (€).
 // =====================================================================
 
-// Gold price per gram, by karat
 const GOLD_PRICES: Record<string, number> = {
   "10K": 56.25,
   "14K": 78.75,
   "18K": 101.25,
 };
 
-// Default labour charge added LAST to every quote (flat €, no percent)
-const DEFAULT_LABOUR_CHARGE = 10;
+// Defaults for settings (editable via gear icon, saved in browser)
+const DEFAULT_SHIPPING = 0;        // S — € flat
+const DEFAULT_INSURANCE = 0;       // I — € flat
+const DEFAULT_CUSTOMS_PERCENT = 0; // D — %
+const DEFAULT_COMMISSION_PERCENT = 30; // M — %
+const DEFAULT_COUNTRY = "Germany";
 
-// Default loss percentage (7% => 0.07)
-const DEFAULT_LOSS_PERCENT = 0.07;
+// VAT rates by country (%) — from the reference sheet
+const VAT_RATES: Record<string, number> = {
+  Germany: 19,
+  France: 20,
+  Italy: 22,
+  Spain: 21,
+  Netherlands: 21,
+  Belgium: 21,
+  Austria: 20,
+  Poland: 23,
+  "Czech Republic": 21,
+  Denmark: 25,
+  Sweden: 25,
+  Ireland: 23,
+  Finland: 25.5,
+  Luxembourg: 17,
+  Hungary: 27,
+  Custom: 0,
+};
 
-// Default commission percentage (30% => 0.30)
-const DEFAULT_COMMISSION_PERCENT = 0.30;
-
-// Natural round diamond prices per carat (shown as multi-quote at the bottom)
 const NATURAL_ROUND_PRICES = [250, 275, 325, 400, 450, 425, 650];
 
-// CVD / lab-grown diamond prices per carat.
-// Base price is 100. Each "-2 / -3 ..." step adds +50.
 const CVD_PRICES = [
   { label: "CVD",    price: 100 },
   { label: "CVD -2", price: 150 },
@@ -46,20 +60,17 @@ const CVD_PRICES = [
   { label: "CVD -5", price: 300 },
 ];
 
-// Baguette diamond price per carat
 const BAGUETTE_PRICE = 345.4;
 
 // =====================================================================
-// You usually don't need to edit anything below this line.
-// =====================================================================
 
-function num(v: string) {
-  const n = parseFloat(v);
+function num(v: string | number) {
+  const n = typeof v === "number" ? v : parseFloat(v);
   return isNaN(n) ? 0 : n;
 }
 
 function Calculator() {
-  const [goldKarat, setGoldKarat] = useState<keyof typeof GOLD_PRICES | string>("10K");
+  const [goldKarat, setGoldKarat] = useState<string>("10K");
   const [goldPrice, setGoldPrice] = useState<number>(GOLD_PRICES["10K"]);
   const [goldWeight, setGoldWeight] = useState("");
 
@@ -75,31 +86,47 @@ function Calculator() {
   const [miscWeight, setMiscWeight] = useState("");
   const [miscPrice, setMiscPrice] = useState<number>(0);
 
-  // Settings (commission, loss, labour) — hidden from main UI, edited via gear icon
+  // Settings (hidden behind gear icon)
   const [showSettings, setShowSettings] = useState(false);
-  const [labourCharge, setLabourCharge] = useState<number>(DEFAULT_LABOUR_CHARGE);
-  const [lossPercent, setLossPercent] = useState<number>(DEFAULT_LOSS_PERCENT * 100);
-  const [commissionPercent, setCommissionPercent] = useState<number>(DEFAULT_COMMISSION_PERCENT * 100);
+  const [shipping, setShipping] = useState<number>(DEFAULT_SHIPPING);
+  const [insurance, setInsurance] = useState<number>(DEFAULT_INSURANCE);
+  const [customsPercent, setCustomsPercent] = useState<number>(DEFAULT_CUSTOMS_PERCENT);
+  const [commissionPercent, setCommissionPercent] = useState<number>(DEFAULT_COMMISSION_PERCENT);
+  const [country, setCountry] = useState<string>(DEFAULT_COUNTRY);
+  const [vatPercent, setVatPercent] = useState<number>(VAT_RATES[DEFAULT_COUNTRY]);
 
-  // Load saved settings from localStorage
+  // Load saved settings
   useEffect(() => {
     try {
-      const s = localStorage.getItem("calc_settings");
+      const s = localStorage.getItem("calc_settings_v2");
       if (s) {
         const o = JSON.parse(s);
-        if (typeof o.labour === "number") setLabourCharge(o.labour);
-        if (typeof o.loss === "number") setLossPercent(o.loss);
+        if (typeof o.shipping === "number") setShipping(o.shipping);
+        if (typeof o.insurance === "number") setInsurance(o.insurance);
+        if (typeof o.customs === "number") setCustomsPercent(o.customs);
         if (typeof o.commission === "number") setCommissionPercent(o.commission);
+        if (typeof o.country === "string") setCountry(o.country);
+        if (typeof o.vat === "number") setVatPercent(o.vat);
       }
     } catch {}
   }, []);
 
   useEffect(() => {
     localStorage.setItem(
-      "calc_settings",
-      JSON.stringify({ labour: labourCharge, loss: lossPercent, commission: commissionPercent })
+      "calc_settings_v2",
+      JSON.stringify({
+        shipping, insurance, customs: customsPercent,
+        commission: commissionPercent, country, vat: vatPercent,
+      })
     );
-  }, [labourCharge, lossPercent, commissionPercent]);
+  }, [shipping, insurance, customsPercent, commissionPercent, country, vatPercent]);
+
+  function handleCountryChange(c: string) {
+    setCountry(c);
+    if (c !== "Custom" && VAT_RATES[c] !== undefined) {
+      setVatPercent(VAT_RATES[c]);
+    }
+  }
 
   const goldTotal = goldPrice * num(goldWeight);
   const roundTotal = roundPrice * num(roundWeight);
@@ -107,17 +134,17 @@ function Calculator() {
   const baguetteTotal = baguettePrice * num(baguetteWeight);
   const miscTotal = miscPrice * num(miscWeight);
 
-  // Subtotal without round diamonds (so we can show multiple round-price quotes)
-  const totalWithoutRound = goldTotal + cvdTotal + baguetteTotal + miscTotal;
+  // Manufacturing cost without round diamonds (so we can show multiple quotes)
+  const manufWithoutRound = goldTotal + cvdTotal + baguetteTotal + miscTotal;
 
+  // Total = ((P + S + I) * (1 + D) * (1 + M)) * (1 + V)
   function finalQuote(roundCt: number, perCarat: number) {
-    const subtotal = totalWithoutRound + roundCt * perCarat;
-    // apply loss %, then commission %, then add flat labour charge at the end
-    const withLoss = subtotal * (1 + lossPercent / 100);
-    const withCommission = withLoss * (1 + commissionPercent / 100);
-    const withLabour = withCommission + labourCharge;
-    // round up to nearest 10€
-    return Math.ceil(withLabour / 10) * 10;
+    const P = manufWithoutRound + roundCt * perCarat;
+    const base = (P + shipping + insurance)
+      * (1 + customsPercent / 100)
+      * (1 + commissionPercent / 100)
+      * (1 + vatPercent / 100);
+    return Math.ceil(base / 10) * 10;
   }
 
   function handleKaratChange(k: string) {
@@ -177,48 +204,70 @@ function Calculator() {
           onClick={() => setShowSettings(false)}
         >
           <div
-            className="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl"
+            className="w-full max-w-sm rounded-lg bg-white p-5 shadow-xl max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-lg font-semibold mb-4 text-gray-800">Settings</h2>
+            <h2 className="text-lg font-semibold mb-1 text-gray-800">Settings</h2>
+            <p className="text-xs text-gray-500 mb-4">
+              Formula: ((P + S + I) × (1+D) × (1+M)) × (1+V)
+            </p>
 
             <label className="block mb-3">
-              <span className="block text-sm text-gray-600 mb-1">Commission (%)</span>
-              <input
-                type="number"
-                value={commissionPercent}
-                onChange={(e) => setCommissionPercent(num(e.target.value))}
-                className="w-full border border-gray-300 rounded px-2 py-1"
-              />
+              <span className="block text-sm text-gray-600 mb-1">Shipping — S (€)</span>
+              <input type="number" value={shipping}
+                onChange={(e) => setShipping(num(e.target.value))}
+                className="w-full border border-gray-300 rounded px-2 py-1" />
             </label>
 
             <label className="block mb-3">
-              <span className="block text-sm text-gray-600 mb-1">Loss (%)</span>
-              <input
-                type="number"
-                value={lossPercent}
-                onChange={(e) => setLossPercent(num(e.target.value))}
-                className="w-full border border-gray-300 rounded px-2 py-1"
-              />
+              <span className="block text-sm text-gray-600 mb-1">Insurance — I (€)</span>
+              <input type="number" value={insurance}
+                onChange={(e) => setInsurance(num(e.target.value))}
+                className="w-full border border-gray-300 rounded px-2 py-1" />
+            </label>
+
+            <label className="block mb-3">
+              <span className="block text-sm text-gray-600 mb-1">Customs Duty — D (%)</span>
+              <input type="number" value={customsPercent}
+                onChange={(e) => setCustomsPercent(num(e.target.value))}
+                className="w-full border border-gray-300 rounded px-2 py-1" />
+            </label>
+
+            <label className="block mb-3">
+              <span className="block text-sm text-gray-600 mb-1">Commission — M (%)</span>
+              <input type="number" value={commissionPercent}
+                onChange={(e) => setCommissionPercent(num(e.target.value))}
+                className="w-full border border-gray-300 rounded px-2 py-1" />
+            </label>
+
+            <label className="block mb-3">
+              <span className="block text-sm text-gray-600 mb-1">Country (auto-sets VAT)</span>
+              <select value={country}
+                onChange={(e) => handleCountryChange(e.target.value)}
+                className="w-full border border-gray-300 rounded px-2 py-1 bg-white">
+                {Object.keys(VAT_RATES).map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
             </label>
 
             <label className="block mb-4">
-              <span className="block text-sm text-gray-600 mb-1">Labour Charge (€, flat — added last)</span>
-              <input
-                type="number"
-                value={labourCharge}
-                onChange={(e) => setLabourCharge(num(e.target.value))}
-                className="w-full border border-gray-300 rounded px-2 py-1"
-              />
+              <span className="block text-sm text-gray-600 mb-1">VAT — V (%) (editable)</span>
+              <input type="number" step="0.1" value={vatPercent}
+                onChange={(e) => { setVatPercent(num(e.target.value)); setCountry("Custom"); }}
+                className="w-full border border-gray-300 rounded px-2 py-1" />
             </label>
 
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => {
-                  setCommissionPercent(DEFAULT_COMMISSION_PERCENT * 100);
-                  setLossPercent(DEFAULT_LOSS_PERCENT * 100);
-                  setLabourCharge(DEFAULT_LABOUR_CHARGE);
+                  setShipping(DEFAULT_SHIPPING);
+                  setInsurance(DEFAULT_INSURANCE);
+                  setCustomsPercent(DEFAULT_CUSTOMS_PERCENT);
+                  setCommissionPercent(DEFAULT_COMMISSION_PERCENT);
+                  setCountry(DEFAULT_COUNTRY);
+                  setVatPercent(VAT_RATES[DEFAULT_COUNTRY]);
                 }}
                 className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 text-sm"
               >
@@ -237,10 +286,7 @@ function Calculator() {
       )}
 
       <section className="mx-auto max-w-3xl p-4 md:p-10">
-        <h3
-          className="text-center text-2xl py-2"
-          style={{ fontFamily: "Georgia, serif" }}
-        >
+        <h3 className="text-center text-2xl py-2" style={{ fontFamily: "Georgia, serif" }}>
           Custom Jewelry Pricing
         </h3>
 
@@ -248,34 +294,20 @@ function Calculator() {
         <div className="gold-containers">
           <div className="flex items-center mb-3">
             <h4 className="me-2 m-0 text-lg font-semibold mr-2">Gold</h4>
-            <input
-              type="number"
-              className={inputCls}
-              value={goldWeight}
-              onChange={(e) => setGoldWeight(e.target.value)}
-              aria-label="Grams"
-            />
+            <input type="number" className={inputCls} value={goldWeight}
+              onChange={(e) => setGoldWeight(e.target.value)} aria-label="Grams" />
             <span className="text-gray-500">Gr.</span>
           </div>
-
           <div className="flex items-center mb-3 pr-10 flex-wrap gap-2">
-            <select
-              className={selectCls}
-              value={goldKarat}
-              onChange={(e) => handleKaratChange(e.target.value)}
-            >
+            <select className={selectCls} value={goldKarat}
+              onChange={(e) => handleKaratChange(e.target.value)}>
               {Object.keys(GOLD_PRICES).map((k) => (
                 <option key={k} value={k}>{k}</option>
               ))}
             </select>
             <label className="text-gray-500">&nbsp;€&nbsp;</label>
-            <input
-              type="number"
-              className={inputCls}
-              value={goldPrice}
-              onChange={(e) => setGoldPrice(num(e.target.value))}
-              aria-label="Price per gram"
-            />
+            <input type="number" className={inputCls} value={goldPrice}
+              onChange={(e) => setGoldPrice(num(e.target.value))} aria-label="Price per gram" />
             <label className="mx-3 text-gray-500">=</label>
             <label className="text-gray-700">{goldTotal.toFixed(2)}</label>
           </div>
@@ -287,21 +319,13 @@ function Calculator() {
         <div className="round-diam-container">
           <div className="flex items-center mb-3">
             <h4 className="text-lg font-semibold mr-2">Round Diamonds (Natural)</h4>
-            <input
-              type="number"
-              className={inputCls}
-              value={roundWeight}
-              onChange={(e) => setRoundWeight(e.target.value)}
-              aria-label="Carat weight"
-            />
+            <input type="number" className={inputCls} value={roundWeight}
+              onChange={(e) => setRoundWeight(e.target.value)} aria-label="Carat weight" />
             <span className="text-gray-500">Ctw.</span>
           </div>
           <div className="flex items-center mb-3 pr-10 flex-wrap gap-2">
-            <select
-              className={selectCls}
-              value={roundPrice}
-              onChange={(e) => setRoundPrice(num(e.target.value))}
-            >
+            <select className={selectCls} value={roundPrice}
+              onChange={(e) => setRoundPrice(num(e.target.value))}>
               {NATURAL_ROUND_PRICES.map((p) => (
                 <option key={p} value={p}>€{p}</option>
               ))}
@@ -313,29 +337,19 @@ function Calculator() {
 
         <hr className="my-4" />
 
-        {/* CVD (Lab Grown) */}
+        {/* CVD */}
         <div className="cvd-diam-container">
           <div className="flex items-center mb-3">
             <h4 className="text-lg font-semibold mr-2">CVD Diamonds (Lab Grown)</h4>
-            <input
-              type="number"
-              className={inputCls}
-              value={cvdWeight}
-              onChange={(e) => setCvdWeight(e.target.value)}
-              aria-label="Carat weight"
-            />
+            <input type="number" className={inputCls} value={cvdWeight}
+              onChange={(e) => setCvdWeight(e.target.value)} aria-label="Carat weight" />
             <span className="text-gray-500">Ctw.</span>
           </div>
           <div className="flex items-center mb-3 pr-10 flex-wrap gap-2">
-            <select
-              className={selectCls}
-              value={cvdPrice}
-              onChange={(e) => setCvdPrice(num(e.target.value))}
-            >
+            <select className={selectCls} value={cvdPrice}
+              onChange={(e) => setCvdPrice(num(e.target.value))}>
               {CVD_PRICES.map((c) => (
-                <option key={c.label} value={c.price}>
-                  {c.label} — €{c.price}
-                </option>
+                <option key={c.label} value={c.price}>{c.label} — €{c.price}</option>
               ))}
             </select>
             <label className="mx-3 text-gray-500">=</label>
@@ -349,24 +363,14 @@ function Calculator() {
         <div className="baguette-diam-container">
           <div className="flex items-center mb-3">
             <h4 className="text-lg font-semibold mr-2">Baguette Diamonds</h4>
-            <input
-              type="number"
-              className={inputCls}
-              value={baguetteWeight}
-              onChange={(e) => setBaguetteWeight(e.target.value)}
-              aria-label="Carat weight"
-            />
+            <input type="number" className={inputCls} value={baguetteWeight}
+              onChange={(e) => setBaguetteWeight(e.target.value)} aria-label="Carat weight" />
             <span className="text-gray-500">Ctw.</span>
           </div>
           <div className="flex items-center mb-3 pr-10 flex-wrap gap-2">
             <label className="text-gray-500">€</label>
-            <input
-              type="number"
-              className={inputCls}
-              value={baguettePrice}
-              onChange={(e) => setBaguettePrice(num(e.target.value))}
-              aria-label="Rate"
-            />
+            <input type="number" className={inputCls} value={baguettePrice}
+              onChange={(e) => setBaguettePrice(num(e.target.value))} aria-label="Rate" />
             <label className="mx-3 text-gray-500">=</label>
             <label className="text-gray-700">{baguetteTotal.toFixed(2)}</label>
           </div>
@@ -374,28 +378,18 @@ function Calculator() {
 
         <hr className="my-4" />
 
-        {/* MISC DIAMOND */}
+        {/* MISC */}
         <div className="misc-diam-container">
           <div className="flex items-center mb-3">
             <h4 className="text-lg font-semibold mr-2">Misc Diamond</h4>
-            <input
-              type="number"
-              className={inputCls}
-              value={miscWeight}
-              onChange={(e) => setMiscWeight(e.target.value)}
-              aria-label="Carat weight"
-            />
+            <input type="number" className={inputCls} value={miscWeight}
+              onChange={(e) => setMiscWeight(e.target.value)} aria-label="Carat weight" />
             <span className="text-gray-500">Ctw.</span>
           </div>
           <div className="flex items-center mb-3 pr-10 flex-wrap gap-2">
             <label className="text-gray-500">€</label>
-            <input
-              type="number"
-              className={inputCls}
-              value={miscPrice}
-              onChange={(e) => setMiscPrice(num(e.target.value))}
-              aria-label="Rate per carat"
-            />
+            <input type="number" className={inputCls} value={miscPrice}
+              onChange={(e) => setMiscPrice(num(e.target.value))} aria-label="Rate per carat" />
             <label className="mx-3 text-gray-500">=</label>
             <label className="text-gray-700">{miscTotal.toFixed(2)}</label>
           </div>
@@ -407,13 +401,8 @@ function Calculator() {
         <div className="total-container">
           <div className="flex justify-between items-center">
             <h3 className="text-blue-700 text-2xl font-semibold">Grand Total</h3>
-            <button
-              type="button"
-              onClick={resetForm}
-              className="text-2xl text-gray-700 hover:text-black"
-            >
-              Clear
-            </button>
+            <button type="button" onClick={resetForm}
+              className="text-2xl text-gray-700 hover:text-black">Clear</button>
           </div>
           <div className="p-3 mt-2 border border-gray-400 relative">
             <div>
@@ -430,10 +419,8 @@ function Calculator() {
               })}
             </div>
             <div className="absolute right-2 top-2">
-              <button
-                onClick={copyQuotes}
-                className="px-3 py-1 border border-gray-400 rounded hover:bg-gray-100 text-sm"
-              >
+              <button onClick={copyQuotes}
+                className="px-3 py-1 border border-gray-400 rounded hover:bg-gray-100 text-sm">
                 Copy
               </button>
             </div>
