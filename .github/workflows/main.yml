@@ -1,16 +1,27 @@
 name: Fix Lockfile
 on:
   workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   fix:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
       - run: bun install
+
       - run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git add bun.lock
-          git commit -m "fix lockfile" || exit 0
+          git add bun.lock bun.lockb package.json || true
+          git diff --cached --quiet || git commit -m "fix lockfile"
           git push
